@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🐰 Кролик-планировщик + игра</title>
+    <!-- Шрифты и иконки -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(145deg, #fdeef5 0%, #e2f3e6 100%);
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
+            padding: 16px;
+        }
+        /* Главный контейнер */
+        .app-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255,250,245,0.9);
+            backdrop-filter: blur(4px);
+            border-radius: 56px;
+            padding: 20px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.1);
+        }
+        /* Вкладки */
+        .tab-bar {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+        .tab-btn {
+            background: #fce4ef;
+            border: none;
+            font-family: inherit;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 10px 28px;
+            border-radius: 60px;
+            color: #b17e94;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .tab-btn.active {
+            background: #ffc2dc;
+            color: #7a4c5e;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .tab-pane {
+            display: none;
+        }
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* --- Стили планировщика (из первой версии, адаптированы) --- */
+        .planner-header {
+            background: #ffe7f0;
+            border-radius: 48px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .bunny-deco {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .bunny-svg { width: 60px; height: 60px; }
+        .title-area h1 { font-size: 1.6rem; margin: 0; color: #b55b7a; }
+        .date-box {
+            background: #eef7f0;
+            border-radius: 40px;
+            padding: 8px 16px;
+            display: inline-block;
+            margin-top: 8px;
+            font-weight: 600;
+            color: #6f9e7c;
+        }
+        .add-task {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .add-task input {
+            flex: 1;
+            padding: 14px 20px;
+            border: 2px solid #ffdbeb;
+            border-radius: 60px;
+            font-family: inherit;
+            font-size: 1rem;
+            background: white;
+        }
+        .add-task button {
+            background: #cde9d6;
+            border: none;
+            padding: 0 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            color: #558067;
+            cursor: pointer;
+        }
+        .stats-planner {
+            display: flex;
+            justify-content: space-between;
+            background: #fff7fa;
+            border-radius: 60px;
+            padding: 10px 18px;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .tasks-list {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .task-item {
+            background: white;
+            border-radius: 48px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1px solid #ffe1ec;
+        }
+        .task-check { width: 24px; height: 24px; accent-color: #b3d9c1; }
+        .task-text { flex: 1; font-weight: 500; color: #4b5e53; }
+        .task-text.completed { text-decoration: line-through; color: #b9b0b5; }
+        .delete-task {
+            background: #fff0f5;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            color: #d394ae;
+            cursor: pointer;
+        }
+        .empty-bunny { text-align: center; padding: 2rem; color: #d8a5ba; }
+
+        /* --- Стили игры (адаптированы под тап и мобильный вид) --- */
+        .game-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            background: #fffaf7;
+            border-radius: 40px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            touch-action: none;  /* отключаем прокрутку при касании */
+        }
+        .game-stats {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            background: #fff6f2;
+            border-radius: 60px;
+            padding: 10px 16px;
+        }
+        .stat {
+            background: #fffaef;
+            padding: 4px 14px;
+            border-radius: 40px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: bold;
+        }
+        .message-area {
+            text-align: center;
+            background: #fff2e9;
+            border-radius: 60px;
+            padding: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #cf9aaf;
+        }
+        @media (max-width: 600px) {
+            .tab-btn { padding: 6px 16px; font-size: 1rem; }
+            .bunny-svg { width: 45px; height: 45px; }
+            .title-area h1 { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <!-- Вкладки -->
+    <div class="tab-bar">
+        <button class="tab-btn active" data-tab="planner"><i class="fas fa-clipboard-list"></i> Планировщик</button>
+        <button class="tab-btn" data-tab="game"><i class="fas fa-gamepad"></i> Приключение</button>
+    </div>
+
+    <!-- Планировщик -->
+    <div id="planner-pane" class="tab-pane active">
+        <div class="planner-header">
+            <div class="bunny-deco">
+                <div class="bunny-svg"><svg viewBox="0 0 80 80"><circle cx="40" cy="45" r="22" fill="#FFD9E6"/><circle cx="32" cy="45" r="2.5" fill="#7A4C5C"/><circle cx="48" cy="45" r="2.5" fill="#7A4C5C"/><path d="M36 53 Q40 58 44 53" stroke="#C2849C" stroke-width="2"/></svg></div>
+                <div class="title-area"><h1>🐇 Кролик-планировщик</h1></div>
+                <div class="bunny-svg"><svg viewBox="0 0 80 80"><circle cx="40" cy="45" r="20" fill="#DBF0DF"/><circle cx="32" cy="44" r="2" fill="#5E6E5B"/><circle cx="48" cy="44" r="2" fill="#5E6E5B"/></svg></div>
+            </div>
+            <div class="date-box"><i class="fas fa-calendar-alt"></i> <span id="currentDate"></span></div>
+        </div>
+        <div class="add-task">
+            <input type="text" id="taskInput" placeholder="🍃 Напиши дело... например, 'Погладить кролика'">
+            <button id="addTaskBtn"><i class="fas fa-plus-circle"></i> Добавить</button>
+        </div>
+        <div class="stats-planner">
+            <span><i class="fas fa-list-check"></i> Всего: <strong id="totalCount">0</strong></span>
+            <span><i class="fas fa-check-circle"></i> Выполнено: <strong id="completedCount">0</strong></span>
+            <span><i class="fas fa-hourglass-half"></i> Осталось: <strong id="pendingCount">0</strong></span>
+            <div><button id="clearCompletedBtn"><i class="fas fa-trash-alt"></i> очистить ✅</button></div>
+        </div>
+        <div id="tasksContainer" class="tasks-list"></div>
+        <div class="message-area" style="margin-top: 12px;"><i class="fas fa-seedling"></i> Выполняй задачи — получишь бонусные секунды в игре!</div>
+    </div>
+
+    <!-- Игра (тап-управление) -->
+    <div id="game-pane" class="tab-pane">
+        <div class="game-panel">
+            <canvas id="gameCanvas" width="850" height="550" style="width:100%; height:auto; max-width:850px; aspect-ratio:850/550"></canvas>
+            <div class="game-stats">
+                <div class="stat"><span>🥕</span> <span id="carrotCount">0</span></div>
+                <div class="stat"><span>🥬</span> <span id="cabbageCount">0</span></div>
+                <div class="stat"><i class="fas fa-flag-checkered"></i> Ур. <span id="levelNum">1</span></div>
+                <div class="stat"><i class="fas fa-hourglass-half"></i> <span id="timerDisplay">00:00</span></div>
+                <button id="resetGameBtn" style="background:#fbd5e6; border:none; border-radius:40px; padding:4px 12px;"><i class="fas fa-undo-alt"></i> сброс</button>
+            </div>
+            <div class="message-area" id="gameMessage">🐰 Коснись поля — кролик побежит к пальцу! Собирай овощи, избегай грибов 🍄</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ------------------- ПЛАНИРОВЩИК (задачи) -------------------
+    let plannerTasks = [];
+    function loadPlannerTasks() {
+        const stored = localStorage.getItem("bunnyPlannerTasks");
+        if (stored) plannerTasks = JSON.parse(stored);
+        else {
+            plannerTasks = [
+                { id: Date.now()+1, text: "🐇 Погладить мягкого кролика", completed: false },
+                { id: Date.now()+2, text: "🌷 Полить цветы в пастельных горшках", completed: false },
+                { id: Date.now()+3, text: "🥕 Съесть морковный кекс", completed: true },
+                { id: Date.now()+4, text: "🎀 Записать 3 идеи для радости", completed: false },
+            ];
+        }
+    }
+    function savePlannerTasks() { localStorage.setItem("bunnyPlannerTasks", JSON.stringify(plannerTasks)); }
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){ return m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'; }); }
+    function renderPlanner() {
+        const container = document.getElementById("tasksContainer");
+        if(!container) return;
+        if(plannerTasks.length===0){
+            container.innerHTML = `<div class="empty-bunny"><p>✨ Здесь пока пушистая пустота ✨<br>➕ добавь новое дело!</p></div>`;
+        } else {
+            let html = '';
+            plannerTasks.forEach(task => {
+                html += `<div class="task-item" data-id="${task.id}">
+                            <input type="checkbox" class="task-check" ${task.completed ? 'checked' : ''}>
+                            <div class="task-text ${task.completed ? 'completed' : ''}">${escapeHtml(task.text)}</div>
+                            <button class="delete-task"><i class="fas fa-trash-can"></i></button>
+                         </div>`;
+            });
+            container.innerHTML = html;
+        }
+        const total = plannerTasks.length;
+        const completed = plannerTasks.filter(t=>t.completed).length;
+        document.getElementById("totalCount").innerText = total;
+        document.getElementById("completedCount").innerText = completed;
+        document.getElementById("pendingCount").innerText = total - completed;
+    }
+    function addPlannerTask(){
+        const input = document.getElementById("taskInput");
+        let text = input.value.trim();
+        if(!text) return;
+        plannerTasks.push({ id: Date.now(), text: text, completed: false });
+        savePlannerTasks();
+        renderPlanner();
+        input.value = "";
+    }
+    function togglePlannerTask(id){
+        const task = plannerTasks.find(t=>t.id==id);
+        if(task){
+            const wasCompleted = task.completed;
+            task.completed = !task.completed;
+            savePlannerTasks();
+            renderPlanner();
+            // Если задача только что выполнена -> даём бонус в игре (+5 секунд)
+            if(!wasCompleted && task.completed && window.gameAPI && window.gameAPI.addBonusTime){
+                window.gameAPI.addBonusTime(5);
+                const msgDiv = document.getElementById("gameMessage");
+                if(msgDiv && document.getElementById("game-pane").classList.contains("active")){
+                    const oldMsg = msgDiv.innerText;
+                    msgDiv.innerHTML = "🎁 +5 сек за выполненное дело! 🎁";
+                    setTimeout(() => { if(msgDiv) msgDiv.innerHTML = oldMsg; }, 1500);
+                }
+            }
+        }
+    }
+    function deletePlannerTask(id){
+        plannerTasks = plannerTasks.filter(t=>t.id!=id);
+        savePlannerTasks();
+        renderPlanner();
+    }
+    function clearCompletedTasks(){
+        plannerTasks = plannerTasks.filter(t=>!t.completed);
+        savePlannerTasks();
+        renderPlanner();
+    }
+    function setupPlannerEvents(){
+        document.getElementById("addTaskBtn").addEventListener("click", addPlannerTask);
+        document.getElementById("taskInput").addEventListener("keypress", (e)=>{ if(e.key==='Enter') addPlannerTask(); });
+        document.getElementById("clearCompletedBtn").addEventListener("click", clearCompletedTasks);
+        const container = document.getElementById("tasksContainer");
+        container.addEventListener("click", (e)=>{
+            const deleteBtn = e.target.closest(".delete-task");
+            if(deleteBtn){
+                const taskDiv = deleteBtn.closest(".task-item");
+                if(taskDiv && taskDiv.dataset.id) deletePlannerTask(taskDiv.dataset.id);
+                return;
+            }
+            const chk = e.target.closest(".task-check");
+            if(chk){
+                const taskDiv = chk.closest(".task-item");
+                if(taskDiv && taskDiv.dataset.id) togglePlannerTask(taskDiv.dataset.id);
+            }
+        });
+    }
+
+    // ------------------- ИГРА (тап-управление, уровни, грибы, таймер, бонусы) -------------------
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    let width = 850, height = 550;
+    canvas.width = width;
+    canvas.height = height;
+
+    // Состояние игры
+    let gameActive = true;
+    let level = 1;
+    let carrotsCollected = 0, cabbagesCollected = 0;
+    let requiredCarrot = 3, requiredCabbage = 2;
+    let loveSpawned = false;
+    let items = [];
+    let timeLeft = 45;
+    let timerInterval = null;
+
+    const rabbit = { x: width/2, y: height/2, radius: 20, speed: 5.2, targetX: null, targetY: null };
+    let moveFlag = false; // для тап-движения
+
+    // Вспомогательные функции игры
+    function updateLevelRequirements(){
+        requiredCarrot = 3 + Math.floor(level / 1.5);
+        requiredCabbage = 2 + Math.floor(level / 2);
+        if(requiredCarrot > 12) requiredCarrot = 12;
+        if(requiredCabbage > 9) requiredCabbage = 9;
+    }
+    function getLevelTime(){ return Math.max(25, 45 - Math.floor(level / 2)); }
+    function getMushroomCount(){ return 1 + Math.floor(level / 3); }
+    function getStartingCarrots(){ return Math.min(6 + Math.floor(level/2), 12); }
+    function getStartingCabbages(){ return Math.min(4 + Math.floor(level/2), 10); }
+
+    function isPositionFree(x, y, rad, ignoreId=null){
+        if(x<rad+8 || x>width-rad-8 || y<rad+8 || y>height-rad-8) return false;
+        const dxr = rabbit.x - x, dyr = rabbit.y - y;
+        if(Math.hypot(dxr,dyr) < rabbit.radius + rad + 10) return false;
+        for(let it of items){
+            if(ignoreId !== null && it.id===ignoreId) continue;
+            if(Math.hypot(it.x-x, it.y-y) < (it.radius||14)+rad+8) return false;
+        }
+        return true;
+    }
+    function randomPosition(rad, ignoreId=null){
+        for(let i=0;i<200;i++){
+            const x = 35+Math.random()*(width-70);
+            const y = 35+Math.random()*(height-70);
+            if(isPositionFree(x,y,rad,ignoreId)) return {x,y};
+        }
+        let angle = Math.random()*2*Math.PI;
+        let x = rabbit.x + Math.cos(angle)*80;
+        let y = rabbit.y + Math.sin(angle)*80;
+        x = Math.min(width-30,Math.max(30,x));
+        y = Math.min(height-30,Math.max(30,y));
+        return {x,y};
+    }
+    function createItem(type, id=null){
+        let rad = (type==='love'?18: type==='mushroom'?16:14);
+        let pos = randomPosition(rad);
+        return { id: id!==null?id:Math.random(), type, x:pos.x, y:pos.y, radius:rad };
+    }
+    function setupLevelItems(){
+        let newItems = [];
+        for(let i=0;i<getStartingCarrots();i++) newItems.push(createItem('carrot'));
+        for(let i=0;i<getStartingCabbages();i++) newItems.push(createItem('cabbage'));
+        for(let i=0;i<getMushroomCount();i++) newItems.push(createItem('mushroom'));
+        return newItems;
+    }
+    function showGameMessage(msg, dur=1500){
+        const msgDiv = document.getElementById("gameMessage");
+        if(!msgDiv) return;
+        const old = msgDiv.innerText;
+        msgDiv.innerHTML = msg;
+        setTimeout(()=>{ if(msgDiv) msgDiv.innerHTML = old; }, dur);
+    }
+    function updateGameUI(){
+        document.getElementById("carrotCount").innerText = carrotsCollected;
+        document.getElementById("cabbageCount").innerText = cabbagesCollected;
+        document.getElementById("levelNum").innerText = level;
+        let min = Math.floor(timeLeft/60), sec = timeLeft%60;
+        document.getElementById("timerDisplay").innerText = `${min.toString().padStart(2,'0')}:${sec.toString().padStart(2,'0')}`;
+    }
+    function stopTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+    function startLevelTimer(){
+        if(timerInterval) stopTimer();
+        timerInterval = setInterval(()=>{
+            if(!gameActive) return;
+            if(timeLeft<=0){
+                showGameMessage("⏰ Время вышло! Уровень перезапускается...", 1500);
+                resetCurrentLevel();
+            } else {
+                timeLeft--;
+                updateGameUI();
+                if(timeLeft<=0 && gameActive) resetCurrentLevel();
+            }
+        },1000);
+    }
+    function resetCurrentLevel(){
+        stopTimer();
+        carrotsCollected=0; cabbagesCollected=0; loveSpawned=false; gameActive=true;
+        items = setupLevelItems();
+        timeLeft = getLevelTime();
+        startLevelTimer();
+        rabbit.x=width/2; rabbit.y=height/2; rabbit.targetX=null; rabbit.targetY=null;
+        updateGameUI();
+        showGameMessage("🍄 Отравился или время вышло! Начинаем уровень заново...", 1800);
+    }
+    function spawnLove(){
+        if(loveSpawned) return;
+        loveSpawned=true;
+        items.push(createItem('love'));
+        showGameMessage("💗 На поле появилась ЛЮБОВЬ! Найди её!", 2000);
+    }
+    function nextLevel(){
+        stopTimer();
+        level++;
+        updateLevelRequirements();
+        carrotsCollected=0; cabbagesCollected=0; loveSpawned=false; gameActive=true;
+        items = setupLevelItems();
+        timeLeft = getLevelTime();
+        startLevelTimer();
+        rabbit.x=width/2; rabbit.y=height/2; rabbit.targetX=null; rabbit.targetY=null;
+        updateGameUI();
+        showGameMessage(`✨ Уровень ${level}! Нужно ${requiredCarrot}🥕 и ${requiredCabbage}🥬. Осторожно с грибами!`, 2500);
+    }
+    function collectItem(item, idx){
+        if(!gameActive) return;
+        if(item.type==='carrot'){
+            carrotsCollected++;
+            updateGameUI();
+            showGameMessage("🥕 +1 морковка!", 500);
+            items[idx] = createItem('carrot');
+            if(!loveSpawned && carrotsCollected>=requiredCarrot && cabbagesCollected>=requiredCabbage) spawnLove();
+        } else if(item.type==='cabbage'){
+            cabbagesCollected++;
+            updateGameUI();
+            showGameMessage("🥬 +1 капуста!", 500);
+            items[idx] = createItem('cabbage');
+            if(!loveSpawned && carrotsCollected>=requiredCarrot && cabbagesCollected>=requiredCabbage) spawnLove();
+        } else if(item.type==='mushroom'){
+            showGameMessage("🍄 Ядовитый гриб! Уровень перезапускается...", 1500);
+            resetCurrentLevel();
+        } else if(item.type==='love'){
+            gameActive=false;
+            stopTimer();
+            showGameMessage(`💖 Уровень ${level} пройден! Ты нашёл любовь! Переход на след. уровень...`, 2000);
+            setTimeout(()=>{ nextLevel(); }, 2000);
+        }
+        updateGameUI();
+    }
+    // Движение кролика к цели (тап)
+    function moveRabbitToTarget(){
+        if(!gameActive) return;
+        if(rabbit.targetX !== null && rabbit.targetY !== null){
+            let dx = rabbit.targetX - rabbit.x;
+            let dy = rabbit.targetY - rabbit.y;
+            let dist = Math.hypot(dx,dy);
+            if(dist < 3){
+                rabbit.targetX = null;
+                rabbit.targetY = null;
+            } else {
+                let step = Math.min(rabbit.speed, dist);
+                rabbit.x += (dx/dist)*step;
+                rabbit.y += (dy/dist)*step;
+            }
+        }
+        // границы
+        rabbit.x = Math.min(Math.max(rabbit.x, rabbit.radius+5), width-rabbit.radius-5);
+        rabbit.y = Math.min(Math.max(rabbit.y, rabbit.radius+5), height-rabbit.radius-5);
+    }
+    function checkCollisions(){
+        if(!gameActive) return;
+        for(let i=0;i<items.length;i++){
+            let it = items[i];
+            if(Math.hypot(rabbit.x-it.x, rabbit.y-it.y) < rabbit.radius+it.radius){
+                collectItem(it,i);
+                break;
+            }
+        }
+    }
+    // Тап по canvas
+    function handleCanvasTap(e){
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        let clientX, clientY;
+        if(e.touches){
+            clientX = e.touches[0].clientX;
+            clientY = e.touches[0].clientY;
+        } else {
+            clientX = e.clientX;
+            clientY = e.clientY;
+        }
+        let canvasX = (clientX - rect.left) * scaleX;
+        let canvasY = (clientY - rect.top) * scaleY;
+        canvasX = Math.min(width-rabbit.radius, Math.max(rabbit.radius, canvasX));
+        canvasY = Math.min(height-rabbit.radius, Math.max(rabbit.radius, canvasY));
+        rabbit.targetX = canvasX;
+        rabbit.targetY = canvasY;
+    }
+
+    // Рисование (как в предыдущей игре)
+    function drawBackground(){
+        const grad = ctx.createLinearGradient(0,0,0,height);
+        grad.addColorStop(0,"#fef7e9"); grad.addColorStop(1,"#f0f7ea");
+        ctx.fillStyle=grad; ctx.fillRect(0,0,width,height);
+        ctx.fillStyle="#ffe7f0aa";
+        ctx.beginPath(); ctx.ellipse(120,70,50,40,0,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(width-130,90,55,42,0,0,Math.PI*2); ctx.fill();
+    }
+    function drawCarrot(x,y,r){
+        ctx.save(); ctx.shadowBlur=4;
+        ctx.beginPath(); ctx.moveTo(x,y-r*0.7); ctx.lineTo(x+r*0.8,y+r*0.4); ctx.lineTo(x-r*0.8,y+r*0.4); ctx.fillStyle="#FFB347"; ctx.fill();
+        ctx.fillStyle="#E67E22"; ctx.beginPath(); ctx.moveTo(x,y-r*0.8); ctx.lineTo(x-4,y-r*1.1); ctx.lineTo(x+4,y-r*1.1); ctx.fill();
+        ctx.fillStyle="#a8e6a2"; for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.moveTo(x+i*3,y-r*0.6); ctx.lineTo(x+i*6,y-r*1.0); ctx.fill(); }
+        ctx.restore();
+    }
+    function drawCabbage(x,y,r){
+        ctx.save(); ctx.shadowBlur=3;
+        ctx.beginPath(); ctx.arc(x,y,r-2,0,Math.PI*2); ctx.fillStyle="#B0DC9C"; ctx.fill();
+        ctx.fillStyle="#8FBC6E"; for(let a=0;a<Math.PI*2;a+=Math.PI/3){ let dx=Math.cos(a)*(r-5), dy=Math.sin(a)*(r-5); ctx.beginPath(); ctx.ellipse(x+dx,y+dy,5,6,a,0,Math.PI*2); ctx.fill(); }
+        ctx.restore();
+    }
+    function drawMushroom(x,y,r){
+        ctx.save(); ctx.shadowBlur=3;
+        ctx.fillStyle="#E8CFB0"; ctx.beginPath(); ctx.ellipse(x,y+2,r-3,r-2,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#FFAA88"; ctx.beginPath(); ctx.ellipse(x,y-3,r-4,r-5,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="white"; ctx.beginPath(); ctx.arc(x-3,y-6,2,0,Math.PI*2); ctx.arc(x+3,y-6,2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#4F3B28"; ctx.beginPath(); ctx.arc(x,y+4,2,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+    }
+    function drawLove(x,y,r){
+        ctx.save(); ctx.fillStyle="#FF99BB"; ctx.shadowBlur=8;
+        ctx.beginPath(); ctx.moveTo(x,y-r*0.4); ctx.bezierCurveTo(x-r*1.1,y-r*0.8,x-r*0.9,y+r*0.3,x,y+r*0.6); ctx.bezierCurveTo(x+r*0.9,y+r*0.3,x+r*1.1,y-r*0.8,x,y-r*0.4); ctx.fill();
+        ctx.fillStyle="#FF5F8F"; ctx.font=`${Math.floor(r*1.3)}px "Segoe UI"`; ctx.fillText("❤️",x-7,y+4);
+        ctx.restore();
+    }
+    function drawRabbit(){
+        let x=rabbit.x, y=rabbit.y, r=rabbit.radius;
+        ctx.save(); ctx.shadowBlur=5;
+        ctx.beginPath(); ctx.ellipse(x,y,r,r*1.05,0,0,Math.PI*2); ctx.fillStyle="#FEE3E0"; ctx.fill();
+        ctx.fillStyle="#F7D1CD"; ctx.beginPath(); ctx.ellipse(x-5,y-3,3,4,0,0,Math.PI*2); ctx.ellipse(x+5,y-3,3,4,0,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#F5CFC9"; ctx.beginPath(); ctx.ellipse(x-11,y-18,7,16,-0.2,0,Math.PI*2); ctx.ellipse(x+11,y-18,7,16,0.2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#FFB7B0"; ctx.beginPath(); ctx.ellipse(x-11,y-18,4,11,-0.2,0,Math.PI*2); ctx.ellipse(x+11,y-18,4,11,0.2,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#573E47"; ctx.beginPath(); ctx.arc(x-7,y-2,2.5,0,Math.PI*2); ctx.arc(x+7,y-2,2.5,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="white"; ctx.beginPath(); ctx.arc(x-8,y-4,1,0,Math.PI*2); ctx.arc(x+6,y-4,1,0,Math.PI*2); ctx.fill();
+        ctx.fillStyle="#F595B0"; ctx.beginPath(); ctx.arc(x,y+3,2.8,0,Math.PI*2); ctx.fill();
+        ctx.restore();
+    }
+    function drawItems(){
+        for(let it of items){
+            if(it.type==='carrot') drawCarrot(it.x,it.y,it.radius);
+            else if(it.type==='cabbage') drawCabbage(it.x,it.y,it.radius);
+            else if(it.type==='mushroom') drawMushroom(it.x,it.y,it.radius);
+            else if(it.type==='love') drawLove(it.x,it.y,it.radius);
+        }
+    }
+    function animateGame(){
+        if(gameActive){
+            moveRabbitToTarget();
+            checkCollisions();
+        }
+        drawBackground();
+        drawItems();
+        drawRabbit();
+        requestAnimationFrame(animateGame);
+    }
+
+    // API для бонусов из планировщика
+    window.gameAPI = {
+        addBonusTime: function(seconds){
+            if(gameActive && !loveSpawned){
+                timeLeft += seconds;
+                updateGameUI();
+                showGameMessage(`🎁 +${seconds} сек за задачу!`, 1200);
+            }
+        }
+    };
+
+    // Сброс всей игры (уровень 1)
+    function fullGameReset(){
+        stopTimer();
+        level = 1;
+        updateLevelRequirements();
+        carrotsCollected=0; cabbagesCollected=0; loveSpawned=false; gameActive=true;
+        items = setupLevelItems();
+        timeLeft = getLevelTime();
+        rabbit.x=width/2; rabbit.y=height/2; rabbit.targetX=null; rabbit.targetY=null;
+        startLevelTimer();
+        updateGameUI();
+        showGameMessage("🌸 Игра сброшена! Уровень 1. Собирай овощи, избегай грибов 🌸", 2000);
+    }
+
+    // Инициализация игры
+    function initGame(){
+        updateLevelRequirements();
+        items = setupLevelItems();
+        timeLeft = getLevelTime();
+        startLevelTimer();
+        updateGameUI();
+        animateGame();
+        canvas.addEventListener("touchstart", handleCanvasTap);
+        canvas.addEventListener("mousedown", handleCanvasTap);
+        document.getElementById("resetGameBtn").addEventListener("click", fullGameReset);
+    }
+
+    // ---------- ОБЩАЯ ИНИЦИАЛИЗАЦИЯ ----------
+    function updateDate(){
+        const now = new Date();
+        const options = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+        document.getElementById("currentDate").innerHTML = now.toLocaleDateString('ru-RU', options);
+    }
+    // Переключение вкладок
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panes = {
+        planner: document.getElementById("planner-pane"),
+        game: document.getElementById("game-pane")
+    };
+    function switchTab(tabId){
+        Object.values(panes).forEach(p=>p.classList.remove("active"));
+        panes[tabId].classList.add("active");
+        tabs.forEach(btn=>btn.classList.remove("active"));
+        document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add("active");
+    }
+    tabs.forEach(btn=>{
+        btn.addEventListener("click",()=>{
+            const tabId = btn.getAttribute("data-tab");
+            switchTab(tabId);
+        });
+    });
+
+    // Старт
+    loadPlannerTasks();
+    renderPlanner();
+    setupPlannerEvents();
+    updateDate();
+    initGame();
+</script>
+</body>
+</html>
